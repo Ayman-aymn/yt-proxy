@@ -11,18 +11,30 @@ def download():
         return jsonify({'error': 'no url'}), 400
     try:
         ydl_opts = {
-            'format': 'best[ext=mp4]',
+            'format': 'bestvideo+bestaudio/best',
             'quiet': True,
             'no_warnings': True,
             'skip_download': True,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
-            return jsonify({
-                'url': info.get('url'),
-                'title': info.get('title', ''),
-                'ext': info.get('ext', 'mp4')
-            })
+            # إذا كان الفيديو مدمجاً، أعد رابط الفيديو
+            if 'url' in info:
+                return jsonify({
+                    'url': info['url'],
+                    'title': info.get('title', ''),
+                    'ext': info.get('ext', 'mp4')
+                })
+            # وإلا، أعد رابط أفضل صيغة متاحة
+            formats = info.get('formats', [])
+            for f in reversed(formats):
+                if f.get('url'):
+                    return jsonify({
+                        'url': f['url'],
+                        'title': info.get('title', ''),
+                        'ext': f.get('ext', 'mp4')
+                    })
+            return jsonify({'error': 'no format available'}), 500
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
